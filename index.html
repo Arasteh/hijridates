@@ -1,387 +1,669 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>گزارش بصری ماه‌های قمری</title>
-	<script src="https://cdn.tailwindcss.com"></script>
-	<style>
-		body {
-			font-family: sans-serif;
-			background-color: #f0f2f5;
-			color: #333;
-		}
-		.container {
-			max-width: 1200px;
-			margin: 2rem auto;
-			padding: 1.5rem;
-			background-color: #ffffff;
-			border-radius: 0.75rem;
-			box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-		}
-		table {
-			width: 100%;
-			border-collapse: separate;
-			border-spacing: 0;
-			overflow: hidden;
-		}
-		th, td {
-			padding: 0.4rem;
-			text-align: center;
-			border: 1px solid #e2e8f0;
-			font-size: 0.75rem;
-		}
-		th {
-			background-color: #4a90e2;
-			color: white;
-			font-weight: 600;
-			position: sticky;
-			top: 0;
-			z-index: 10;
-		}
-		td {
-			background-color: #ffffff;
-		}
-		/* رنگ برای ماه‌های دارای داده تکی (نارنجی - کمترین دقت) */
-		.highlighted {
-			background-color: #f90;
-			font-weight: 500;
-		}
-		/* رنگ برای ماه‌های متوالی (زرد - دقت متوسط) */
-		.consecutive-highlighted {
-			background-color: #fc0; /* زرد */
-			font-weight: 500;
-			color: black;
-		}
-		/* رنگ برای ماه‌های میانی در توالی‌های حداقل سه‌تایی (سبزآبی - دقت بالا) */
-		.inner-consecutive-highlighted {
-			background-color: #3debbd; /* سبزآبی */
-			font-weight: 500;
-			color: black;
-		}
-		/* رنگ برای ماه‌هایی که تاریخ‌های آن همدیگر را تأیید می‌کنند (سبز لیمویی - دقت بسیار بالا) */
-		.confirmed-highlighted {
-			background-color: #9c0; /* سبز لیمویی */
-			font-weight: 500;
-			color: black;
-		}
-		/* رنگ برای ماه‌هایی که هم متوالی هستند و هم تأیید شده‌اند (سبز تیره - بالاترین دقت) */
-		.confirmed-and-inner-consecutive-highlighted {
-			background-color: #008000; /* سبز تیره */
-			font-weight: 500;
-			color: white;
-		}
-		.scroll-container {
-			max-height: 400px;
-			overflow-y: auto;
-			border-radius: 0.75rem;
-			border: 1px solid #e2e8f0;
-		}
-		canvas {
-			border: 1px solid #e2e8f0;
-			display: block;
-			margin: 1rem auto;
-			image-rendering: pixelated;
-			max-width: 100%;
-			height: auto;
-		}
-		.legend-item {
-			display: flex;
-			align-items: center;
-			margin-bottom: 0.5rem;
-		}
-		.legend-color-box {
-			width: 20px;
-			height: 20px;
-			border-radius: 4px;
-			margin-left: 0.5rem;
-		}
-	</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>یابنده‌ی روز هفته‌ی قمری</title>
+<style>
+  :root{
+    --ink:#242018;
+    --parchment:#EDE4D3;
+    --parchment-2:#E3D8C0;
+    --night:#1B2A41;
+    --night-2:#233650;
+    --brass:#B8863C;
+    --brass-light:#D9B677;
+    --teal:#3E6E68;
+    --rust:#A65A43;
+    --line:#c9bd9f;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(184,134,60,0.10), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(62,110,104,0.12), transparent 45%),
+      var(--parchment);
+    color:var(--ink);
+    font-family: 'Vazirmatn','IRANSans','Tahoma',sans-serif;
+    min-height:100vh;
+    padding:28px 16px 60px;
+  }
+  .wrap{max-width:820px;margin:0 auto;}
+  header{text-align:center; margin-bottom:24px;}
+  header h1{
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size:27px; letter-spacing:0.5px; color:var(--night); margin:8px 0 6px;
+  }
+  header p.sub{color:#5b5340; font-size:13.5px; max-width:560px; margin:0 auto; line-height:1.9;}
+  .moon-dial{width:52px;height:52px;margin:0 auto 4px;}
+
+  /* --- primary (calculator) --- */
+  .hero{
+    background: linear-gradient(160deg, var(--night) 0%, var(--night-2) 100%);
+    border-radius:14px;
+    padding:26px 24px 24px;
+    margin-bottom:18px;
+    box-shadow: 0 10px 26px rgba(27,42,65,0.25);
+  }
+  .hero h2{
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size:19px; color:var(--brass-light); margin:0 0 4px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .hero p.hint{color:#cdd6e3; font-size:13px; margin:0 0 16px; line-height:1.9;}
+  .datefields{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;}
+  .field{display:flex; flex-direction:column; gap:4px;}
+  .field label{font-size:12px; color:#cdd6e3;}
+  .field input{
+    border:1px solid #3c5170; border-radius:8px; padding:11px 12px;
+    font-family:inherit; font-size:16px; background:#f7f3e9; color:var(--ink);
+    width:104px;
+  }
+  .field input:focus{outline:2px solid var(--brass-light);}
+  #calcBtn{
+    border:none; cursor:pointer; border-radius:8px;
+    padding:12px 22px; font-size:15px; font-family:inherit; font-weight:600;
+    background:var(--brass); color:#241d0f;
+    transition:transform .1s, background .15s;
+  }
+  #calcBtn:hover{background:var(--brass-light);}
+  #calcBtn:active{transform:scale(0.97);}
+
+  #result{margin-bottom:20px;}
+  .result-card{border-radius:12px; padding:22px; position:relative; border:1px solid var(--line);}
+  .result-card.exact{background:linear-gradient(135deg,#EFF6F1,#E4EFE7); border-color:#bcd6c6;}
+  .result-card.high{background:linear-gradient(135deg,#F2F6EE,#E9F1E1); border-color:#c8d9b8;}
+  .result-card.medium{background:linear-gradient(135deg,#FBF3E3,#F5E8CC); border-color:#e2c98d;}
+  .result-card.low, .result-card.ambiguous{background:linear-gradient(135deg,#FBEEE8,#F5DED3); border-color:#e3b39e;}
+  .result-card .weekday{font-family:Georgia, 'Times New Roman', serif; font-size:32px; color:var(--night); margin:2px 0 6px;}
+  .result-card .conf-badge{display:inline-block; font-size:11.5px; padding:3px 10px; border-radius:20px; background:var(--night); color:var(--parchment); margin-bottom:10px;}
+  .result-card .detail{font-size:13.5px; line-height:2; color:#3a3427;}
+  .alt{margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); font-size:12.5px; color:#6b624c;}
+  .sources{margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); font-size:12px; color:#5b5340;}
+  .sources ul{margin:6px 0 0; padding-inline-start:18px; line-height:1.9;}
+  .sources a{color:var(--teal); word-break:break-all;}
+  .placeholder-msg{font-size:13.5px; color:#6b624c; text-align:center; padding:14px;}
+
+  /* --- data status (small/secondary but necessary) --- */
+  .card{
+    background: linear-gradient(180deg, #F6F1E6 0%, var(--parchment-2) 100%);
+    border:1px solid var(--line); border-radius:10px;
+    padding:16px 18px 18px; margin-bottom:16px;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.6) inset, 0 6px 16px rgba(27,42,65,0.06);
+  }
+  .card h3{font-size:13.5px; color:var(--night); margin:0 0 8px; display:flex; align-items:center; gap:6px;}
+  .status{font-size:12.5px; color:var(--teal); line-height:1.9;}
+  .status.err{color:var(--rust);}
+  .row{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+  button.secondary{
+    border:1px solid var(--night); background:transparent; color:var(--night);
+    cursor:pointer; border-radius:6px; padding:7px 14px; font-size:12.5px; font-family:inherit;
+  }
+  button.secondary:hover{background:rgba(27,42,65,0.06);}
+  details.manual-box, details.conflict-box{
+    margin-top:10px; border:1px solid var(--line); border-radius:8px;
+    background:#fbf8f1; padding:2px 12px;
+  }
+  details.conflict-box{border-color:#e3b39e; background:#FBEEE8;}
+  details summary{cursor:pointer; padding:8px 0; font-size:12.5px; font-weight:bold; list-style:none; color:var(--night);}
+  details.conflict-box summary{color:var(--rust);}
+  details summary::-webkit-details-marker{display:none;}
+  details summary::before{content:'▸ ';}
+  details[open] summary::before{content:'▾ ';}
+  textarea{
+    width:100%; min-height:120px; resize:vertical;
+    border:1px solid var(--line); border-radius:6px;
+    background:#fbf8f1; color:var(--ink);
+    font-family:'Courier New', monospace; font-size:12.5px;
+    padding:10px 12px; direction:ltr; text-align:left; margin-bottom:10px;
+  }
+  details.conflict-box ul{margin:0 0 10px; padding-inline-start:18px; line-height:1.9; font-size:12.5px; color:#5b5340;}
+
+  /* --- secondary mission: visual report --- */
+  details.report-section{
+    background: transparent; border:1px dashed var(--line); border-radius:10px;
+    padding:4px 16px 12px; opacity:0.92;
+  }
+  details.report-section > summary{
+    font-family: Georgia, 'Times New Roman', serif; font-size:14px; color:#6b624c;
+    padding:12px 0; font-weight:normal;
+  }
+  details.report-section[open] > summary{color:var(--night); font-weight:600;}
+  .report-note{font-size:11.5px; color:#8a8168; margin:-4px 0 12px;}
+  #summaryContainer{font-size:12.5px; color:#3a3427; text-align:center; margin-bottom:12px;}
+  #legendContainer{font-size:11.5px; color:#5b5340; margin-bottom:14px;}
+  .legend-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px;}
+  .legend-item{display:flex; align-items:center; gap:6px;}
+  .legend-box{width:14px;height:14px;border-radius:3px; flex:none;}
+  canvas#dataCanvas{border:1px solid var(--line); display:block; margin:0 auto 16px; image-rendering:pixelated; max-width:100%; height:auto; background:#fff;}
+  .scroll-container{max-height:380px; overflow:auto; border-radius:8px; border:1px solid var(--line);}
+  table{width:100%; border-collapse:collapse; font-size:10.5px;}
+  th, td{padding:3px; text-align:center; border:1px solid #e2e8f0; min-width:22px;}
+  th{background:var(--night); color:var(--parchment); position:sticky; top:0; z-index:2; font-weight:600;}
+  td.yearcell{background:#f6f1e6; font-weight:600; position:sticky; right:0; z-index:1;}
+  td{background:#fff;}
+  td.d-single{background:#f90;}
+  td.d-consec{background:#fc0;}
+  td.d-inner{background:#3debbd;}
+  td.d-confirmed{background:#9c0;}
+  td.d-confirmed-inner{background:#008000; color:#fff;}
+  #genReportBtn{
+    border:none; cursor:pointer; border-radius:6px; padding:8px 16px; font-size:12.5px;
+    background:var(--night); color:var(--parchment); margin-bottom:14px;
+  }
+  #genReportBtn:hover{background:var(--night-2);}
+
+  footer{text-align:center; font-size:11.5px; color:#8a8168; margin-top:26px; line-height:1.9;}
+</style>
 </head>
-<body class="p-4">
-	<div class="container">
-		<h1 class="text-3xl font-bold text-center mb-6 text-blue-700">گزارش بصری ماه‌های قمری</h1>
+<body>
+<div class="wrap">
+  <header>
+    <svg class="moon-dial" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#1B2A41"/><circle cx="24" cy="30" r="26" fill="#EDE4D3" clip-path="circle(26px at 30px 30px)"/><circle cx="30" cy="30" r="26" fill="none" stroke="#B8863C" stroke-width="1.2"/></svg>
+    <h1>یابنده‌ی روز هفته‌ی قمری</h1>
+    <p class="sub">تاریخ قمری‌ای که می‌خواهید بدانید چه روزی از هفته بوده را وارد کنید. ابزار با کمک فهرستِ تاریخ‌های شناخته‌شده (<code>dates.tsv</code>) نزدیک‌ترین نقاط معتبر را می‌یابد و روز هفته را حدس می‌زند.</p>
+  </header>
 
-		<textarea
-			id="dataInput"
-			class="w-full h-40 p-4 mb-6 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-right"
-			placeholder="داده‌های خود را اینجا وارد کنید (مثال: YYYY-MM-DD)..."
-			onkeyup="generateReport()"
-		>0504-02-15	شنبه
-0504-03-01	یکشنبه
-0504-04-10	دوشنبه
-0504-05-01	سه‌شنبه
-0504-06-01	چهارشنبه
-0528-04-23	دوشنبه
-0528-05-05	سه‌شنبه
-0529-07-01	پنجشنبه
-0536-11-15	پنجشنبه
-0536-12-01	جمعه
-0537-01-01	شنبه
-0915-03-05	یکشنبه
-0915-03-10	جمعه
-</textarea>
-		
-		<div id="summaryContainer" class="text-center mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
-		</div>
+  <!-- ===== PRIMARY: calculator ===== -->
+  <div class="hero">
+    <h2>🌙 تعیین روز هفته</h2>
+    <p class="hint">سال، ماه و روزِ قمری را وارد کنید و دکمه را بزنید.</p>
+    <div class="datefields">
+      <div class="field"><label for="qy">سال</label><input type="number" id="qy" placeholder="مثلاً 683" min="1"></div>
+      <div class="field"><label for="qm">ماه</label><input type="number" id="qm" placeholder="1 تا 12" min="1" max="12"></div>
+      <div class="field"><label for="qd">روز</label><input type="number" id="qd" placeholder="1 تا 30" min="1" max="30"></div>
+      <button id="calcBtn">پیدا کردن روز هفته</button>
+    </div>
+  </div>
 
-		<div id="legendContainer" class="p-4 bg-gray-100 rounded-lg border border-gray-300 mb-6">
-			<h3 class="text-lg font-semibold mb-2">راهنمای رنگ‌ها (بر اساس میزان دقت)</h3>
-			<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-				<div class="legend-item">
-					<div class="legend-color-box bg-[#f90]"></div>
-					<span>پایین‌ترین دقت (تک‌تاریخ)</span>
-				</div>
-				<div class="legend-item">
-					<div class="legend-color-box bg-[#fc0]"></div>
-					<span>دقت متوسط (توالی 2+ ماهه)</span>
-				</div>
-				<div class="legend-item">
-					<div class="legend-color-box bg-[#3debbd]"></div>
-					<span>دقت بالا (توالی 3+ ماهه)</span>
-				</div>
-				<div class="legend-item">
-					<div class="legend-color-box bg-[#9c0]"></div>
-					<span>دقت بسیار بالا (تاریخ‌ها تأیید شده)</span>
-				</div>
-				<div class="legend-item">
-					<div class="legend-color-box bg-[#008000]"></div>
-					<span>بالاترین دقت (تأیید شده و 3+ ماهه متوالی)</span>
-				</div>
-			</div>
-		</div>
+  <div id="result"><div class="placeholder-msg">در انتظار بارگذاری فهرست تاریخ‌ها...</div></div>
 
-		<canvas id="dataCanvas" width="400" height="384"></canvas>
+  <!-- ===== data status (foundation, but not the star of the show) ===== -->
+  <div class="card">
+    <h3>📋 وضعیت فهرست تاریخ‌های شناخته‌شده</h3>
+    <div class="status" id="listStatus">در حال دریافت dates.tsv ...</div>
+    <div class="row">
+      <button class="secondary" id="reloadBtn">به‌روزرسانی از dates.tsv</button>
+      <button class="secondary" id="toggleManualBtn">ویرایش دستی فهرست</button>
+    </div>
+    <details class="manual-box" id="manualBox">
+      <summary>وارد کردن یا ویرایش دستی فهرست (TSV: تاریخ / روز هفته / منبع / منبع۲ / توضیح)</summary>
+      <textarea id="listInput" placeholder="0122-05-03&#9;سه‌شنبه&#9;https://example.com&#9;&#9;توضیح دلخواه"></textarea>
+      <div class="row">
+        <button class="secondary" id="parseBtn">تجزیه‌ی متن بالا</button>
+      </div>
+    </details>
+    <div id="conflictReport"></div>
+  </div>
 
-		<h2 class="text-2xl font-bold text-center mb-4 text-blue-600 mt-8">جدول جزئیات ماه‌ها</h2>
-		<div id="reportContainer" class="scroll-container">
-		</div>
-	</div>
+  <!-- ===== SECONDARY: visual report (optional, de-emphasized) ===== -->
+  <details class="report-section" id="reportDetails">
+    <summary>📊 گزارش بصری میزان پوشش داده‌ها (مأموریت فرعی، اختیاری)</summary>
+    <p class="report-note">این بخش صرفاً برای مرور کلیِ میزان و دقت داده‌های موجود است و در تعیین روز هفته‌ی تک‌تک تاریخ‌ها نقشی ندارد.</p>
+    <div id="reportBody">
+      <button id="genReportBtn">ساخت / به‌روزرسانی گزارش</button>
+      <div id="summaryContainer"></div>
+      <div id="legendContainer">
+        <div class="legend-grid">
+          <div class="legend-item"><div class="legend-box" style="background:#f90;"></div><span>تک‌تاریخ (پایین‌ترین دقت)</span></div>
+          <div class="legend-item"><div class="legend-box" style="background:#fc0;"></div><span>توالی ۲+ ماهه</span></div>
+          <div class="legend-item"><div class="legend-box" style="background:#3debbd;"></div><span>ماه میانیِ توالی ۳+ ماهه</span></div>
+          <div class="legend-item"><div class="legend-box" style="background:#9c0;"></div><span>تاریخ‌های تأییدشده‌ی هم‌ماه</span></div>
+          <div class="legend-item"><div class="legend-box" style="background:#008000;"></div><span>تأییدشده و میانیِ توالی ۳+ ماهه (بالاترین دقت)</span></div>
+        </div>
+      </div>
+      <canvas id="dataCanvas" width="400" height="384"></canvas>
+      <div id="reportContainer" class="scroll-container"></div>
+    </div>
+  </details>
 
-	<script>
-		// یک نگاشت برای تبدیل نام روز به عدد (0 برای شنبه تا 6 برای جمعه)
-		const dayOfWeekMap = {
-			'شنبه': 0,
-			'یکشنبه': 1,
-			'دوشنبه': 2,
-			'سه‌شنبه': 3,
-			'چهارشنبه': 4,
-			'پنجشنبه': 5,
-			'جمعه': 6
-		};
+  <footer>
+    روش کار: چون تقویم قمری تاریخی بر پایه‌ی رؤیت هلال بوده (نه محاسبه‌ی ثابت)، طول هر ماه ۲۹ یا ۳۰ روز بوده و از روی فرمول نمی‌توان قطعی گفت. این ابزار یک تقویم قمری جدولی (میانگین) را به‌عنوان خط‌کش می‌سازد، سپس با کمک نزدیک‌ترین تاریخ‌های <b>شناخته‌شده</b> از فهرست <code>dates.tsv</code>، میزان اختلاف واقعی با این خط‌کش را در همان بازه‌ی زمانی می‌سنجد و همان اصلاح را به تاریخ موردنظر اعمال می‌کند. اگر تاریخ موردنظر در همان ماهِ یکی از رکوردهای فهرست باشد، پاسخ قطعی است. عبارت «شب فلان‌شنبه» هم به‌معنای روزِ پیش از آن روز در نظر گرفته می‌شود.
+  </footer>
+</div>
 
-		/**
-		 * منطق تأیید روز هفته برای تاریخ‌های یک ماه مشخص
-		 * @param {Array<Object>} monthData - آرایه‌ای از اشیاء {day, dayOfWeek}
-		 * @returns {boolean} - اگر تاریخ‌ها همدیگر را تأیید کنند، true و در غیر این صورت false
-		 */
-		function checkMonthForConfirmation(monthData) {
-			// اگر کمتر از دو تاریخ در ماه وجود داشته باشد، نیازی به بررسی نیست
-			if (monthData.length < 2) {
-				return false;
-			}
-			
-			// تاریخ‌ها را بر اساس روز ماه مرتب می‌کنیم
-			monthData.sort((a, b) => a.day - b.day);
+<script>
+const WEEKDAY_NAMES = ['شنبه','یک‌شنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنج‌شنبه','جمعه'];
+const MIN_YEAR = 1, MAX_YEAR = 1300;
 
-			// اولین تاریخ را به عنوان مبدأ در نظر می‌گیریم
-			const firstDate = monthData[0];
-			const firstDayNum = dayOfWeekMap[firstDate.dayOfWeek];
+let ENTRIES = [];
+let CONFLICTS = [];
+let DETECTED_KEYS = new Set();
+let CONFIRMED_KEYS = new Set();
+let REPORT_GENERATED = false;
 
-			// بقیه تاریخ‌ها را با اولین تاریخ مقایسه می‌کنیم
-			for (let i = 1; i < monthData.length; i++) {
-				const currentDate = monthData[i];
-				const currentDayNum = dayOfWeekMap[currentDate.dayOfWeek];
+// ---------- helpers ----------
+function toLatinDigits(s){
+  const fa = '۰۱۲۳۴۵۶۷۸۹', ar = '٠١٢٣٤٥٦٧٨٩';
+  return s.replace(/[۰-۹]/g, c => fa.indexOf(c)).replace(/[٠-٩]/g, c => ar.indexOf(c));
+}
+function mod7(n){ return ((n % 7) + 7) % 7; }
 
-				// محاسبه اختلاف روزهای ماه و روزهای هفته
-				const dayDifference = currentDate.day - firstDate.day;
-				const dayOfWeekDifference = (currentDayNum - firstDayNum + 7) % 7;
+function parseWeekdayField(raw){
+  if(!raw) return null;
+  let t = toLatinDigits(raw).trim().replace(/\u200c/g,' ');
+  let isEve = false;
+  const eveMatch = t.match(/^\s*شب\s*(.+)$/);
+  if(eveMatch){ isEve = true; t = eveMatch[1]; }
+  t = t.trim().replace(/\s+/g,'').replace(/\u064A/g,'\u06CC').replace(/\u0643/g,'\u06A9');
+  const map = {
+    'شنبه':0,'یکشنبه':1,'يکشنبه':1,'دوشنبه':2,'سهشنبه':3,
+    'چهارشنبه':4,'پنجشنبه':5,'جمعه':6,'آدینه':6,'ادینه':6
+  };
+  if(!Object.prototype.hasOwnProperty.call(map,t)) return null;
+  let wd = map[t];
+  if(isEve) wd = mod7(wd - 1);
+  return wd;
+}
 
-				// اگر اختلاف روزها با اختلاف روزهای هفته منطبق نباشد، تأیید نمی‌شوند
-				if (dayDifference % 7 !== dayOfWeekDifference) {
-					return false;
-				}
-			}
+function hijriToJDN(y, m, d){
+  return d + Math.ceil(29.5 * (m - 1)) + (y - 1) * 354 + Math.floor((3 + 11 * y) / 30) + 1948440 - 1;
+}
 
-			// اگر همه تاریخ‌ها منطبق باشند، تأیید می‌شوند
-			return true;
-		}
+function fmtDate(e){
+  const y = String(e.y).padStart(4,'0'), mo = String(e.mo).padStart(2,'0'), d = String(e.d).padStart(2,'0');
+  return `${y}-${mo}-${d}`;
+}
 
-		function generateReport() {
-			const dataInput = document.getElementById('dataInput').value;
-			const lines = dataInput.trim().split('\n');
-			
-			const detectedData = new Set();
-			const consecutiveMonths = new Set();
-			const innerConsecutiveMonths = new Set();
-			const confirmedMonths = new Set();
-			
-			// یک شی برای نگهداری تمام تاریخ‌های هر ماه
-			const allMonthDates = {};
+function describeEntry(e){
+  let s = `${fmtDate(e)} (${WEEKDAY_NAMES[e.wd]})`;
+  if(e.groupValid === true) s += ` [تأییدشده با ${e.groupSize.toLocaleString('fa-IR')} رکورد هم‌ماه]`;
+  if(e.groupValid === false) s += ` [⚠ رکوردهای هم‌ماه ناسازگارند]`;
+  return s;
+}
 
-			lines.forEach(line => {
-				const parts = line.trim().split(/\s+/);
-				if (parts.length >= 2) {
-					const datePart = parts[0];
-					const dayOfWeekPart = parts[1];
-					const dateSegments = datePart.split('-');
-					if (dateSegments.length === 3) {
-						const year = parseInt(dateSegments[0], 10);
-						const month = parseInt(dateSegments[1], 10);
-						const day = parseInt(dateSegments[2], 10);
-						// سال‌ها باید بین 500 تا 1299 باشند و ماه‌ها بین 1 تا 12
-						if (!isNaN(year) && !isNaN(month) && !isNaN(day) && year >= 500 && year <= 1299 && month >= 1 && month <= 12) {
-							const key = `${year}-${month}`;
-							detectedData.add(key);
+function sourcesHtml(refs){
+  const withSrc = refs.filter(e => e && (e.source || e.source2 || e.desc));
+  if(!withSrc.length) return '';
+  const items = withSrc.map(e => {
+    let bits = [`<b>${fmtDate(e)}</b> (${WEEKDAY_NAMES[e.wd]})`];
+    if(e.source) bits.push(`<a href="${e.source}" target="_blank" rel="noopener">منبع</a>`);
+    if(e.source2) bits.push(`<a href="${e.source2}" target="_blank" rel="noopener">منبع ۲</a>`);
+    if(e.desc) bits.push(e.desc);
+    return `<li>${bits.join(' — ')}</li>`;
+  }).join('');
+  return `<div class="sources"><b>منابع رکوردهای استفاده‌شده:</b><ul>${items}</ul></div>`;
+}
 
-							if (!allMonthDates[key]) {
-								allMonthDates[key] = [];
-							}
-							allMonthDates[key].push({ day: day, dayOfWeek: dayOfWeekPart });
-						}
-					}
-				}
-			});
+// ---------- parsing ----------
+function parseTSV(text){
+  const lines = toLatinDigits(text).split(/\r?\n/);
+  const entries = [];
+  const errors = [];
+  for(const rawLine of lines){
+    const line = rawLine.replace(/\r$/,'').trim();
+    if(!line) continue;
+    let cols;
+    if(line.indexOf('\t') !== -1){
+      cols = line.split('\t');
+    } else {
+      // fallback for space/manually-typed lines: date + weekday only
+      const parts = line.split(/\s+/);
+      cols = [parts[0], parts.slice(1).join(' ')];
+    }
+    const datePart = (cols[0] || '').trim();
+    const wdPart = (cols[1] || '').trim();
+    const source = (cols[2] || '').trim();
+    const source2 = (cols[3] || '').trim();
+    const desc = (cols[4] || '').trim();
 
-			const minYear = 500;
-			const maxYear = 1299;
-			const numYears = maxYear - minYear + 1;
+    const dm = datePart.match(/^(\d{1,4})-(\d{1,2})-(\d{1,2})$/);
+    if(!dm){
+      if(/تاریخ|روز\s*هفته|منبع|توضیح/.test(datePart)) continue; // header row, skip silently
+      if(!datePart) continue;
+      errors.push(line);
+      continue;
+    }
+    const y = parseInt(dm[1],10), mo = parseInt(dm[2],10), d = parseInt(dm[3],10);
+    const wd = parseWeekdayField(wdPart);
+    if(wd === null || mo < 1 || mo > 12 || d < 1 || d > 30 || y < 1){
+      errors.push(line);
+      continue;
+    }
+    entries.push({y, mo, d, wd, jdn: hijriToJDN(y, mo, d), source, source2, desc});
+  }
+  entries.sort((a,b) => a.jdn - b.jdn);
+  return {entries, errors};
+}
 
-			// شناسایی ماه های متوالی و ماه های میانی متوالی و ماه های تأیید شده
-			for (let year = minYear; year <= maxYear; year++) {
-				let currentSequence = [];
-				for (let month = 1; month <= 12; month++) {
-					const key = `${year}-${month}`;
+function computeCorrections(entries){
+  for(const e of entries) e.corr = mod7(e.wd - e.jdn);
+}
 
-					// بررسی ماه های تأیید شده
-					if (allMonthDates[key] && checkMonthForConfirmation(allMonthDates[key])) {
-						confirmedMonths.add(key);
-					}
+function computeMonthGroups(entries){
+  const groups = {};
+  for(const e of entries){
+    const key = e.y + '-' + e.mo;
+    if(!groups[key]) groups[key] = [];
+    e.anchor = mod7(e.wd - e.d);
+    groups[key].push(e);
+  }
+  let corroborated = 0;
+  const conflicts = [];
+  const detectedKeys = new Set(Object.keys(groups));
+  const confirmedKeys = new Set();
+  for(const key in groups){
+    const g = groups[key];
+    g.sort((a,b) => a.d - b.d);
+    const anchors = new Set(g.map(e => e.anchor));
+    const allSame = anchors.size === 1;
+    for(const e of g){
+      e.groupSize = g.length;
+      e.groupValid = g.length > 1 ? allSame : null;
+    }
+    if(g.length > 1){
+      if(allSame){ corroborated++; confirmedKeys.add(key); }
+      else conflicts.push({key, entries: g});
+    }
+  }
+  return {corroborated, conflicts, detectedKeys, confirmedKeys};
+}
 
-					if (detectedData.has(key)) {
-						currentSequence.push(key);
-					} else {
-						// پردازش دنباله ای که همین الان به پایان رسید
-						if (currentSequence.length >= 2) {
-							currentSequence.forEach(mKey => consecutiveMonths.add(mKey));
-						}
-						if (currentSequence.length >= 3) {
-							// اضافه کردن ماه های میانی به مجموعه innerConsecutiveMonths
-							for (let i = 1; i < currentSequence.length - 1; i++) {
-								innerConsecutiveMonths.add(currentSequence[i]);
-							}
-						}
-						currentSequence = []; // بازنشانی برای دنباله بعدی
-					}
-				}
-				// پردازش هر دنباله باقی مانده در پایان سال
-				if (currentSequence.length >= 2) {
-					currentSequence.forEach(mKey => consecutiveMonths.add(mKey));
-				}
-				if (currentSequence.length >= 3) {
-					for (let i = 1; i < currentSequence.length - 1; i++) {
-						innerConsecutiveMonths.add(currentSequence[i]);
-					}
-				}
-			}
+// ---------- UI: status ----------
+function setStatus(msg, isErr){
+  const el = document.getElementById('listStatus');
+  el.textContent = msg;
+  el.className = 'status' + (isErr ? ' err' : '');
+}
 
-			const totalPossibleCells = numYears * 12;
-			const greenCellsCount = detectedData.size;
+function renderConflictReport(){
+  const el = document.getElementById('conflictReport');
+  if(!el) return;
+  if(!CONFLICTS.length){ el.innerHTML = ''; return; }
+  const items = CONFLICTS.map(c => {
+    const list = c.entries.map(e => `${fmtDate(e)} → ${WEEKDAY_NAMES[e.wd]}`).join('، ');
+    return `<li>${list}</li>`;
+  }).join('');
+  el.innerHTML = `<details class="conflict-box">
+    <summary>⚠ ${CONFLICTS.length.toLocaleString('fa-IR')} ماه دارای رکوردهای متناقض (برای مشاهده کلیک کنید)</summary>
+    <ul>${items}</ul>
+  </details>`;
+}
 
-			const summaryContainer = document.getElementById('summaryContainer');
-			let summaryHtml = `
-				<p class="text-lg font-semibold text-gray-800">
-					کسر ماه‌های دارای داده: ${greenCellsCount}/${totalPossibleCells}
-				</p>
-				<p class="text-lg font-semibold text-gray-800">
-					درصد ماه‌های دارای داده: ${((greenCellsCount / totalPossibleCells) * 100).toFixed(2)}%
-				</p>
-			`;
-			summaryContainer.innerHTML = summaryHtml;
+function loadListIntoState(text){
+  const {entries, errors} = parseTSV(text);
+  computeCorrections(entries);
+  const {corroborated, conflicts, detectedKeys, confirmedKeys} = computeMonthGroups(entries);
+  ENTRIES = entries;
+  CONFLICTS = conflicts;
+  DETECTED_KEYS = detectedKeys;
+  CONFIRMED_KEYS = confirmedKeys;
+  REPORT_GENERATED = false;
 
-			const canvas = document.getElementById('dataCanvas');
-			const ctx = canvas.getContext('2d');
-			ctx.clearRect(0, 0, canvas.width, canvas.height);
+  let msg = `${entries.length.toLocaleString('fa-IR')} تاریخ معتبر بارگذاری شد.`;
+  if(errors.length) msg += ` (${errors.length.toLocaleString('fa-IR')} خط قابل تشخیص نبود و نادیده گرفته شد)`;
+  if(corroborated) msg += ` — ${corroborated.toLocaleString('fa-IR')} ماه دارای رکوردهای هم‌خوانِ متعدد.`;
+  setStatus(msg, entries.length === 0);
+  renderConflictReport();
 
-			const numRows = 8;
-			const yearsPerRow = numYears / numRows; // 800 / 8 = 100 years per row
-			const pixelsPerUnit = 4; // هر ماه یک پیکسل 4x4 است
+  document.getElementById('result').innerHTML = entries.length
+    ? '<div class="placeholder-msg">تاریخ موردنظر را بالا وارد کنید و «پیدا کردن روز هفته» را بزنید.</div>'
+    : '<div class="placeholder-msg">فهرستی بارگذاری نشد. از بخش «ویرایش دستی فهرست» استفاده کنید.</div>';
 
-			// تنظیم ابعاد بوم بر اساس طرح جدید
-			canvas.width = yearsPerRow * pixelsPerUnit; // 100 * 4 = 400
-			canvas.height = numRows * 12 * pixelsPerUnit; // 8 * 12 * 4 = 384
+  if(document.getElementById('reportDetails').open){
+    generateReport();
+  }
+}
 
-			for (let year = minYear; year <= maxYear; year++) {
-				const totalYearIndex = year - minYear; // 0 تا 799
-				const row = Math.floor(totalYearIndex / yearsPerRow);
-				const yearInRowIndex = totalYearIndex % yearsPerRow;
+// ---------- fetching dates.tsv ----------
+async function fetchDatesTSV(){
+  setStatus('در حال دریافت dates.tsv ...');
+  try{
+    const res = await fetch('./dates.tsv?_=' + Date.now(), {cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    document.getElementById('listInput').value = text;
+    loadListIntoState(text);
+  } catch(err){
+    setStatus('دریافت خودکار dates.tsv ناموفق بود (' + err.message + '). اگر این فایل را به‌صورت محلی باز کرده‌اید یا dates.tsv کنار index.html نیست، از بخش «ویرایش دستی فهرست» برای چسباندن مستقیمِ داده‌ها استفاده کنید.', true);
+    document.getElementById('manualBox').open = true;
+  }
+}
 
-				for (let month = 1; month <= 12; month++) {
-					const key = `${year}-${month}`;
-					// اولویت‌بندی جدید بر اساس منطق دقت
-					if (confirmedMonths.has(key) && innerConsecutiveMonths.has(key)) {
-						ctx.fillStyle = '#008000'; // آبی سیر
-					} else if (confirmedMonths.has(key)) {
-						ctx.fillStyle = '#9c0'; // آبی فیروزه‌ای
-					} else if (innerConsecutiveMonths.has(key)) {
-						ctx.fillStyle = '#3debbd'; // سبز
-					} else if (consecutiveMonths.has(key)) {
-						ctx.fillStyle = '#fc0'; // نارنجی
-					} else if (detectedData.has(key)) {
-						ctx.fillStyle = '#f90'; // قرمز کمرنگ
-					} else {
-						ctx.fillStyle = '#ffffff'; // سفید
-					}
-					// محاسبه مختصات x و y برای بلوک های پیکسلی 4x4
-					const x = yearInRowIndex * pixelsPerUnit;
-					const y = (row * 12 * pixelsPerUnit) + ((month - 1) * pixelsPerUnit);
-					ctx.fillRect(x, y, pixelsPerUnit, pixelsPerUnit);
-				}
-			}
+document.getElementById('reloadBtn').addEventListener('click', fetchDatesTSV);
+document.getElementById('toggleManualBtn').addEventListener('click', () => {
+  const box = document.getElementById('manualBox');
+  box.open = !box.open;
+});
+document.getElementById('parseBtn').addEventListener('click', () => {
+  const text = document.getElementById('listInput').value;
+  if(!text.trim()){ setStatus('چیزی برای تجزیه وارد نشده است.', true); return; }
+  loadListIntoState(text);
+});
 
-			const reportContainer = document.getElementById('reportContainer');
-			let tableHtml = `
-				<table class="min-w-full bg-white rounded-lg shadow-md">
-					<thead>
-						<tr>
-							<th class="rounded-tr-lg">سال قمری</th>
-							${Array.from({ length: 12 }, (_, i) => `<th class="${i === 11 ? 'rounded-tl-lg' : ''}">ماه ${i + 1}</th>`).join('')}
-						</tr>
-					</thead>
-					<tbody>
-			`;
+fetchDatesTSV();
 
-			for (let year = minYear; year <= maxYear; year++) {
-				tableHtml += `<tr><td class="font-semibold">${year}</td>`;
-				for (let month = 1; month <= 12; month++) {
-					const key = `${year}-${month}`;
-					let cellClass = '';
-					// اولویت‌بندی جدید بر اساس منطق دقت
-					if (confirmedMonths.has(key) && innerConsecutiveMonths.has(key)) {
-						cellClass = 'confirmed-and-inner-consecutive-highlighted'; // آبی سیر
-					} else if (confirmedMonths.has(key)) {
-						cellClass = 'confirmed-highlighted'; // آبی فیروزه‌ای
-					} else if (innerConsecutiveMonths.has(key)) {
-						cellClass = 'inner-consecutive-highlighted'; // سبز
-					} else if (consecutiveMonths.has(key)) {
-						cellClass = 'consecutive-highlighted'; // نارنجی
-					} else if (detectedData.has(key)) {
-						cellClass = 'highlighted'; // قرمز کمرنگ
-					}
-					tableHtml += `<td class="${cellClass}"></td>`;
-				}
-				tableHtml += `</tr>`;
-			}
+// ---------- weekday lookup ----------
+function findWeekday(y, mo, d){
+  if(ENTRIES.length === 0){
+    return {ok:false, msg:'فهرستی از تاریخ‌های شناخته‌شده بارگذاری نشده است.'};
+  }
+  const targetJDN = hijriToJDN(y, mo, d);
 
-			tableHtml += `
-					</tbody>
-				</table>
-			`;
+  // Exact date match(es)
+  const exactHits = ENTRIES.filter(e => e.jdn === targetJDN);
+  if(exactHits.length){
+    const distinctWd = new Set(exactHits.map(e => e.wd));
+    if(distinctWd.size === 1){
+      const e0 = exactHits[0];
+      let extra = '';
+      if(exactHits.length > 1){
+        extra = ` این تاریخ ${exactHits.length.toLocaleString('fa-IR')} بار در فهرست ثبت شده و همه‌ی این رکوردها با هم هم‌خوانند (امتیاز ویژه).`;
+      } else if(e0.groupValid === true){
+        extra = ` این رکورد با ${e0.groupSize.toLocaleString('fa-IR')} رکورد دیگر از همان ماه هم‌خوان است (امتیاز ویژه).`;
+      } else if(e0.groupValid === false){
+        extra = ` ⚠ توجه: رکوردهای دیگرِ همین ماه در فهرست با این رکورد ناسازگارند.`;
+      }
+      return {level:'exact', weekday: e0.wd, detail:`این تاریخ عیناً در فهرست شما ثبت شده است.${extra}`, refs: exactHits};
+    } else {
+      const list = exactHits.map(e => WEEKDAY_NAMES[e.wd]).join('، ');
+      return {
+        level:'ambiguous', weekday: exactHits[0].wd,
+        detail:`⚠ این تاریخ ${exactHits.length.toLocaleString('fa-IR')} بار در فهرست ثبت شده اما با روزهای هفته‌ی متفاوت: ${list}. یعنی فهرست در این مورد با خودش ناسازگار است؛ لطفاً بررسی کنید.`,
+        refs: exactHits
+      };
+    }
+  }
 
-			reportContainer.innerHTML = tableHtml;
-		}
+  // Same year+month → exact arithmetic (no calendar model needed)
+  const sameMonth = ENTRIES.filter(e => e.y === y && e.mo === mo);
+  if(sameMonth.length){
+    const anchors = new Set(sameMonth.map(e => e.anchor));
+    const ref = sameMonth[0];
+    const weekday = mod7(ref.anchor + d);
+    if(anchors.size === 1){
+      let extra = sameMonth.length > 1
+        ? ` این ماه ${sameMonth.length.toLocaleString('fa-IR')} رکورد هم‌خوان دارد که یکدیگر را تأیید می‌کنند (امتیاز ویژه).`
+        : '';
+      return {
+        level:'exact', weekday,
+        detail:`در همان ماه رکورد شناخته‌شده‌ای هست: ${describeEntry(ref)}. چون شمارش روز داخل یک ماه بدون ابهام است، پاسخ قطعی است.${extra}`,
+        refs: sameMonth
+      };
+    } else {
+      const list = sameMonth.map(e => `${fmtDate(e)}: ${WEEKDAY_NAMES[e.wd]}`).join('، ');
+      return {
+        level:'ambiguous', weekday,
+        detail:`⚠ رکوردهای این ماه در فهرست با هم ناسازگارند: ${list}. حدس بر پایه‌ی رکورد ${fmtDate(ref)} (${WEEKDAY_NAMES[ref.wd]}) است؛ پیش از اعتماد به آن، فهرست را بررسی کنید.`,
+        refs: sameMonth
+      };
+    }
+  }
 
-		window.onload = generateReport;
-	</script>
+  // Bracketing by JDN
+  let prev = null, next = null;
+  for(const e of ENTRIES){
+    if(e.jdn < targetJDN) prev = e;
+    else if(e.jdn > targetJDN && next === null) next = e;
+  }
+  if(!prev && !next) return {ok:false, msg:'فهرست خالی است.'};
+
+  if(prev && !next){
+    const gap = targetJDN - prev.jdn;
+    const w = mod7(prev.corr + targetJDN);
+    return {
+      level: gap <= 45 ? 'medium' : 'low', weekday: w,
+      detail:`نزدیک‌ترین رکورد شناخته‌شده، ${describeEntry(prev)}، حدود ${gap.toLocaleString('fa-IR')} روز پیش از تاریخ موردنظر است — بعد از آن رکوردی نیست، پس تخمین با تقویم جدولی از همان نقطه ادامه یافته و هرچه فاصله بیشتر باشد احتمال خطا بیشتر می‌شود.`,
+      refs:[prev]
+    };
+  }
+  if(next && !prev){
+    const gap = next.jdn - targetJDN;
+    const w = mod7(next.corr + targetJDN);
+    return {
+      level: gap <= 45 ? 'medium' : 'low', weekday: w,
+      detail:`نزدیک‌ترین رکورد شناخته‌شده، ${describeEntry(next)}، حدود ${gap.toLocaleString('fa-IR')} روز پس از تاریخ موردنظر است — پیش از آن رکوردی نیست، پس تخمین با عقب بردنِ تقویم جدولی از همان نقطه انجام شده است.`,
+      refs:[next]
+    };
+  }
+
+  const gapPrev = targetJDN - prev.jdn;
+  const gapNext = next.jdn - targetJDN;
+  const totalGap = next.jdn - prev.jdn;
+
+  if(prev.corr === next.corr){
+    const w = mod7(prev.corr + targetJDN);
+    let level = 'high';
+    if(totalGap > 400) level = 'medium';
+    if(totalGap > 3000) level = 'low';
+    return {
+      level, weekday: w,
+      detail:`تاریخ موردنظر بین دو رکورد شناخته‌شده قرار دارد: ${describeEntry(prev)} و ${describeEntry(next)} (فاصله‌ی این دو حدود ${totalGap.toLocaleString('fa-IR')} روز). اصلاح محاسبه‌شده در هر دو سر یکسان است، پس این حدس نسبتاً قابل‌اتکاست (فاصله تا نزدیک‌ترین رکورد: ${Math.min(gapPrev,gapNext).toLocaleString('fa-IR')} روز).`,
+      refs:[prev, next]
+    };
+  } else {
+    const useNext = gapNext < gapPrev;
+    const chosen = useNext ? next : prev;
+    const other = useNext ? prev : next;
+    const w = mod7(chosen.corr + targetJDN);
+    const wAlt = mod7(other.corr + targetJDN);
+    return {
+      level:'ambiguous', weekday: w,
+      detail:`بین دو رکورد نزدیک (${describeEntry(prev)} و ${describeEntry(next)}) اصلاح محاسبه‌شده یکسان نیست — یعنی جایی در این بازه طول یک ماه واقعی با فرض تقویم جدولی فرق داشته. حدس بر پایه‌ی نزدیک‌تر رکورد (${fmtDate(chosen)}، فاصله ${Math.min(gapPrev,gapNext).toLocaleString('fa-IR')} روز) انتخاب شده است.`,
+      alt: wAlt,
+      refs:[prev, next]
+    };
+  }
+}
+
+function renderResult(res){
+  const el = document.getElementById('result');
+  if(res.ok === false){
+    el.innerHTML = `<div class="result-card low"><div class="detail">${res.msg}</div></div>`;
+    return;
+  }
+  const labelMap = {exact:'قطعی', high:'اطمینان بالا', medium:'اطمینان متوسط', low:'تخمین ضعیف', ambiguous:'مبهم'};
+  let html = `
+    <span class="conf-badge">${labelMap[res.level]}</span>
+    <div class="weekday">${WEEKDAY_NAMES[res.weekday]}</div>
+    <div class="detail">${res.detail}</div>
+  `;
+  if(res.alt !== undefined){
+    html += `<div class="alt">احتمال جایگزین: <b>${WEEKDAY_NAMES[res.alt]}</b> (بر پایه‌ی رکورد دورتر)</div>`;
+  }
+  if(res.refs && res.refs.length){
+    html += sourcesHtml(res.refs);
+  }
+  el.innerHTML = `<div class="result-card ${res.level}">${html}</div>`;
+}
+
+document.getElementById('calcBtn').addEventListener('click', () => {
+  const y = parseInt(document.getElementById('qy').value, 10);
+  const mo = parseInt(document.getElementById('qm').value, 10);
+  const d = parseInt(document.getElementById('qd').value, 10);
+  if(!y || !mo || !d || mo < 1 || mo > 12 || d < 1 || d > 30){
+    renderResult({ok:false, msg:'لطفاً سال، ماه (۱ تا ۱۲) و روز (۱ تا ۳۰) معتبر وارد کنید.'});
+    return;
+  }
+  renderResult(findWeekday(y, mo, d));
+});
+
+// ---------- SECONDARY: visual report (lazy) ----------
+document.getElementById('genReportBtn').addEventListener('click', generateReport);
+document.getElementById('reportDetails').addEventListener('toggle', function(){
+  if(this.open && !REPORT_GENERATED && ENTRIES.length){
+    generateReport();
+  }
+});
+
+function generateReport(){
+  if(!ENTRIES.length) return;
+  REPORT_GENERATED = true;
+
+  const numYears = MAX_YEAR - MIN_YEAR + 1;
+  const consecutiveMonths = new Set();
+  const innerConsecutiveMonths = new Set();
+
+  for(let year = MIN_YEAR; year <= MAX_YEAR; year++){
+    let seq = [];
+    for(let month = 1; month <= 12; month++){
+      const key = `${year}-${month}`;
+      if(DETECTED_KEYS.has(key)){
+        seq.push(key);
+      } else {
+        if(seq.length >= 2) seq.forEach(k => consecutiveMonths.add(k));
+        if(seq.length >= 3) for(let i=1;i<seq.length-1;i++) innerConsecutiveMonths.add(seq[i]);
+        seq = [];
+      }
+    }
+    if(seq.length >= 2) seq.forEach(k => consecutiveMonths.add(k));
+    if(seq.length >= 3) for(let i=1;i<seq.length-1;i++) innerConsecutiveMonths.add(seq[i]);
+  }
+
+  const totalCells = numYears * 12;
+  const dataCells = DETECTED_KEYS.size;
+  document.getElementById('summaryContainer').innerHTML = `
+    <p>پوشش ماه‌های دارای داده: ${dataCells.toLocaleString('fa-IR')} از ${totalCells.toLocaleString('fa-IR')}
+    (${((dataCells/totalCells)*100).toFixed(2).toLocaleString('fa-IR')}%)</p>
+  `;
+
+  function classOf(key){
+    const confirmed = CONFIRMED_KEYS.has(key);
+    const inner = innerConsecutiveMonths.has(key);
+    if(confirmed && inner) return {css:'d-confirmed-inner', color:'#008000'};
+    if(confirmed) return {css:'d-confirmed', color:'#9c0'};
+    if(inner) return {css:'d-inner', color:'#3debbd'};
+    if(consecutiveMonths.has(key)) return {css:'d-consec', color:'#fc0'};
+    if(DETECTED_KEYS.has(key)) return {css:'d-single', color:'#f90'};
+    return null;
+  }
+
+  // canvas heatmap
+  const canvas = document.getElementById('dataCanvas');
+  const ctx = canvas.getContext('2d');
+  const numRows = 10;
+  const yearsPerRow = Math.ceil(numYears / numRows);
+  const px = 4;
+  canvas.width = yearsPerRow * px;
+  canvas.height = numRows * 12 * px;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(let year = MIN_YEAR; year <= MAX_YEAR; year++){
+    const idx = year - MIN_YEAR;
+    const row = Math.floor(idx / yearsPerRow);
+    const col = idx % yearsPerRow;
+    for(let month = 1; month <= 12; month++){
+      const key = `${year}-${month}`;
+      const c = classOf(key);
+      ctx.fillStyle = c ? c.color : '#ffffff';
+      ctx.fillRect(col*px, row*12*px + (month-1)*px, px, px);
+    }
+  }
+
+  // table (built once, lazily)
+  let rows = '';
+  for(let year = MIN_YEAR; year <= MAX_YEAR; year++){
+    rows += `<tr><td class="yearcell">${year}</td>`;
+    for(let month = 1; month <= 12; month++){
+      const key = `${year}-${month}`;
+      const c = classOf(key);
+      rows += `<td class="${c ? c.css : ''}"></td>`;
+    }
+    rows += '</tr>';
+  }
+  const head = `<tr><th>سال</th>${Array.from({length:12},(_,i)=>`<th>${i+1}</th>`).join('')}</tr>`;
+  document.getElementById('reportContainer').innerHTML = `<table><thead>${head}</thead><tbody>${rows}</tbody></table>`;
+}
+</script>
 </body>
 </html>
